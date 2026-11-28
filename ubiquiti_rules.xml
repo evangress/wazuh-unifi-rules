@@ -321,7 +321,7 @@
 <!--
   UniFi device syslog (not CEF). Needs the ubiquiti-coredns, ubiquiti-dhcp,
   ubiquiti-syslog and ubiquiti-device decoders from wazuh-unifi-decoder.
-  IDs: 100110-100113 DNS filtering (security), 100330-100336 device syslog.
+  IDs: 100110-100113 DNS filtering (security), 100330-100340 device syslog.
   Levels below 3 are stored (archives) but do not alert.
 -->
 <group name="unifi,syslog,">
@@ -403,6 +403,41 @@
         <if_matched_sid>100335</if_matched_sid>
         <description>UniFi AP: repeated Wi-Fi password failures (possible PSK guessing)</description>
         <group>wireless,authentication_failures,</group>
+    </rule>
+
+    <!-- SSH login failures on access points and switches (dropbear). These
+         lines also arrive through symantec-av, so there are no decoded fields;
+         the source IP is in full_log. Gateway sshd failures are already covered
+         by the stock sshd rules (5710, 5712, ...). -->
+    <rule id="100337" level="5">
+        <if_sid>100334</if_sid>
+        <regex type="pcre2">dropbear\[\d+\]: (?:Bad password attempt for|Login attempt for nonexistent user)</regex>
+        <description>UniFi device: SSH login failure</description>
+        <group>authentication_failed,</group>
+    </rule>
+
+    <rule id="100338" level="10" frequency="5" timeframe="120" ignore="600">
+        <if_matched_sid>100337</if_matched_sid>
+        <description>UniFi device: repeated SSH login failures (possible brute force)</description>
+        <group>authentication_failures,</group>
+    </rule>
+
+    <!-- UniFi OS restarted one of its own services after it exited. Rare in
+         normal operation (none in 6 days of live archives); seen 7 times when
+         utmdaemon aborted under exploit traffic on UXG-Max 6.0.17. One line per
+         crash: "Watchdog is restarting [throttled] process NAME". -->
+    <rule id="100339" level="7">
+        <if_sid>100332</if_sid>
+        <program_name>ubios-udapi-server</program_name>
+        <regex type="pcre2">process: Watchdog is restarting (?:throttled )?process \S+</regex>
+        <description>UniFi gateway: watchdog restarted a crashed service</description>
+        <group>service_availability,</group>
+    </rule>
+
+    <rule id="100340" level="10" frequency="3" timeframe="600" ignore="1800">
+        <if_matched_sid>100339</if_matched_sid>
+        <description>UniFi gateway: a service keeps crashing (3 watchdog restarts in 10 minutes)</description>
+        <group>service_availability,</group>
     </rule>
 
 </group>
