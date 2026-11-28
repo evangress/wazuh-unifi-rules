@@ -36,7 +36,7 @@ Child rules of the same parent are tried **from highest level to lowest**, not i
 - **To lower the level of a broader match, make the rule a child of that rule**, not a sibling. Example: firewall rule 100103 (level 5) is a child of generic security rule 100104 (level 7).
 - **To raise the level for a subset, use a higher-level sibling.** Example: firewall policy changes, rule 100204 at level 7, override the level-5 config rules 100201–100203.
 
-UniFi IPS events ("Threat Detected and Blocked") carry no `UNIFIsubCategory` or `UNIFIrisk`, so 100105 matches them by name. Rules 100100 and 100101, which require those fields, have no live sample yet.
+UniFi IPS events ("Threat Detected and Blocked") carry no `UNIFIsubCategory`, so 100105 matches them by name. Rules 100100 and 100101, which require it, have no live sample yet. On 11.x, attacks from inside the network name the source with `UNIFIsrcClient*` and the target with `dst=` instead of `src=` and `UNIFIdstClient*`; child rule 100109 gives those a description that names both ends and the IPS signature (`unifi_ips_signature`). 11.x IPS events also carry `UNIFIrisk` (low/high).
 
 ## Repo notes
 

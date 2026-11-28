@@ -70,6 +70,16 @@
         <group>ids,attack,</group>
     </rule>
 
+    <!-- Attacks from inside the network (UniFi 11.x) carry no src= or UNIFIdstClient* keys:
+         the source is a known client (UNIFIsrcClient*) and the target is dst=. Re-describe
+         them so the alert names both ends and the IPS signature. -->
+    <rule id="100109" level="12">
+        <if_sid>100105</if_sid>
+        <field name="unifi_src_client_alias" type="pcre2">.</field>
+        <description>UniFi: Intrusion attempt from $(unifi_src_client_alias) to $(dst):$(dstport) - $(unifi_ips_signature)</description>
+        <group>ids,attack,</group>
+    </rule>
+
     <rule id="100106" level="10">
         <if_sid>100010</if_sid>
         <field name="event.name">^WiFi Impersonation Detected$</field>
