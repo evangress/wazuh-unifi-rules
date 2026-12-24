@@ -25,6 +25,7 @@ These rules need the `ubiquiti` decoder from the companion repo **[wazuh-unifi-d
 | Updates | Firmware and UniFi application updates | 5 |
 | DNS filtering (device syslog) | Content-filter blocks (3); 30 blocks for one client in 10 minutes (8); ad blocks stored without alerting (2) | 2–8 |
 | Device syslog | DHCP leases stored (2); gateway, access point and switch debug output decoded but never alerted (0) | 0–2 |
+| Names that look like log fields | Quiet events (3) and config changes that may concern the firewall (7), when the decoder could not rely on the key order (`unifi_ambiguous`) | 3–7 |
 | Anything else | Mapped from UniFi's own CEF severity: 9–10 → 12, 7–8 → 10, 4–6 → 5 | 5–12 |
 
 Routine client connect, disconnect and roam events are stored at level 2, so they are searchable but don't alert. Alerts carry the `unifi` group, and security, authentication and config-change rules add the standard Wazuh groups (`ids`, `attack`, `firewall`, `authentication_success`, `config_changed`) so they show up in the built-in dashboards.
@@ -33,7 +34,7 @@ The rules use IDs **100010–100399**. The full list with descriptions is in [`u
 
 ## Installation
 
-Tested on Wazuh 4.14.8 with UniFi Network 10.x. Run these steps on the Wazuh **manager**, as root.
+Tested on Wazuh 4.14.10 with UniFi Network 10.x. Run these steps on the Wazuh **manager**, as root.
 
 ### 1. Install the decoder and rules
 
@@ -96,7 +97,25 @@ Leave the controller's syslog **debug** option off. It makes devices send verbos
 
 ### Upgrading
 
-Repeat step 1 for both files, then restart the manager.
+Repeat step 1 for both files, then restart the manager. The new decoder also works with older rules and the other way round, but only both together show events with doubtful fields (rules 100115 and 100208).
+
+## Accept events only from your UniFi console
+
+`allowed-ips` limits who can send syslog to the listener. It does not cover other log files that Wazuh reads: a program that writes text from its users to a log can write a line that looks like a UniFi event. If your events come from one console, you can tie the rules to it. Create `/var/ossec/etc/rules/zz_unifi_source.xml` (the name has to sort after `ubiquiti_rules.xml`):
+
+```xml
+<group name="syslog,unifi,">
+    <rule id="100010" level="2" overwrite="yes">
+        <decoded_as>ubiquiti</decoded_as>
+        <location type="pcre2">^192\.0\.2\.10$</location>  <!-- your UniFi console's IP -->
+        <description>UniFi: $(event.name)</description>
+    </rule>
+</group>
+```
+
+`location` is what Wazuh shows as the source of an event: the sender's address for the syslog listener, or the path of the log file if you collect from a file (`^/var/log/unifi\.log$`), with the agent in front (`(agent) address->path`) if an agent reads it. Check the `location` of one of your alerts first. **With a wrong value, all UniFi CEF alerts stop without an error**, so test it with `/var/ossec/bin/wazuh-logtest -l 192.0.2.10`. The device syslog rules (DNS, DHCP, Wi-Fi password) are not covered by this.
+
+This does not protect against a forged sender address, which plain UDP syslog allows. Do not use [active response](https://documentation.wazuh.com/current/user-manual/capabilities/active-response/index.html) on `srcip` of these alerts without reading [what an address in an alert is worth](https://github.com/evangress/wazuh-unifi-decoder#what-an-address-in-an-alert-is-worth).
 
 ## Testing
 
