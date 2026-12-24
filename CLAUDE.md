@@ -38,6 +38,8 @@ Child rules of the same parent are tried **from highest level to lowest**, not i
 
 UniFi IPS events ("Threat Detected and Blocked") carry no `UNIFIsubCategory`, so 100105 matches them by name. Rules 100100 and 100101, which require it, have no live sample yet. On 11.x, attacks from inside the network name the source with `UNIFIsrcClient*` and the target with `dst=` instead of `src=` and `UNIFIdstClient*`; child rule 100109 gives those a description that names both ends and the IPS signature (`unifi_ips_signature`). 11.x IPS events also carry `UNIFIrisk` (low/high).
 
+**Events the decoder does not trust** carry `unifi_ambiguous` (value: the event name) and only the header, category, sub-category and risk. Event name and severity still select the usual rule. Two rules exist for them: 100115 (level 3) lifts quiet events out of level 2, and 100208 (level 7) stands in for 100204, because `unifi_settings_section` is empty in such events. A new rule that tests any other field of a CEF event needs the same thought: what happens when that field is empty? Samples for this are in `samples/hostile.log`.
+
 ## Repo notes
 
 The rule table on the docs site (`../wazuh-unifi-decoder/docs/index.html`, https://evangress.github.io/wazuh-unifi-decoder/) lists rule IDs and levels; update it when rules change.
