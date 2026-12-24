@@ -175,6 +175,16 @@
         <group>config_changed,firewall,</group>
     </rule>
 
+    <!-- A configuration change whose keys do not fit (see 100115). The decoder leaves the section empty then,
+         so 100204 cannot match. If the line names a firewall section anywhere, keep the level of 100204. -->
+    <rule id="100208" level="7">
+        <if_sid>100010</if_sid>
+        <field name="unifi_ambiguous" type="pcre2">^Config (?:Created|Modified|Removed)$</field>
+        <regex type="pcre2">UNIFIsettingsSection=Firewall</regex>
+        <description>UniFi: $(event.name), possibly a firewall policy. A name in this event looks like log fields, see full_log</description>
+        <group>config_changed,firewall,unifi_ambiguous,</group>
+    </rule>
+
     <!-- VPN and Teleport sessions (UniFi Network 11.x events 520-523). UniFi sends severity 1-2, below the
          fallbacks, so without these rules the events stay at base level 2. -->
     <rule id="100205" level="5">
@@ -305,6 +315,16 @@
         <if_sid>100010</if_sid>
         <field name="event.name">^AP Meshed$</field>
         <description>UniFi: $(unifi_device_name) meshed to parent $(unifi_mesh_parent_device_name)</description>
+    </rule>
+
+    <!-- A name in the event holds text that looks like log fields, so the decoder kept only the CEF header
+         and category (field unifi_ambiguous). Every rule with a higher level wins over this one, also on
+         a tie because this rule stands last; it only lifts quiet events out of base rule 100010. -->
+    <rule id="100115" level="3">
+        <if_sid>100010</if_sid>
+        <field name="unifi_ambiguous" type="pcre2">.</field>
+        <description>UniFi: $(event.name) with a name that looks like log fields, see full_log</description>
+        <group>unifi_ambiguous,</group>
     </rule>
 
     <!-- Severity-based fallbacks for anything not matched above -->
