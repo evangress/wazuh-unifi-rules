@@ -351,7 +351,8 @@
 <!--
   UniFi device syslog (not CEF). Needs the ubiquiti-coredns, ubiquiti-dhcp,
   ubiquiti-syslog and ubiquiti-device decoders from wazuh-unifi-decoder.
-  IDs: 100110-100113 DNS filtering (security), 100330-100336 device syslog.
+  IDs: 100110-100113 DNS filtering and 100116 IP reputation (security),
+  100330-100338 device syslog.
   Levels below 3 are stored (archives) but do not alert.
 -->
 <group name="unifi,syslog,">
@@ -433,6 +434,35 @@
         <if_matched_sid>100335</if_matched_sid>
         <description>UniFi AP: repeated Wi-Fi password failures (possible PSK guessing)</description>
         <group>wireless,authentication_failures,</group>
+    </rule>
+
+    <!-- Blocks by IP reputation. The gateway logs them through ulogd only because its
+         own alert script fails ("command failed"), so stock rule 1002 (level 2, "Unknown
+         problem") takes the line; these are its children. Level 2 on purpose: an internet
+         connection sees many of these a day. Not in group firewall_drop, whose stock
+         frequency rule 4151 would raise level 10 for every busy scanner. -->
+    <rule id="100116" level="2">
+        <if_sid>1002</if_sid>
+        <decoded_as>ubiquiti-reputation</decoded_as>
+        <field name="unifi_reputation_result">^IPReputationBlock$</field>
+        <description>UniFi: IP reputation block, $(srcip) to $(dstip) port $(dstport) $(protocol)</description>
+        <group>ip_reputation,</group>
+    </rule>
+
+    <!-- The two lines that come with each block and hold no detail. Exact texts only:
+         other errors of these daemons stay with rule 1002. -->
+    <rule id="100337" level="0">
+        <if_sid>1002</if_sid>
+        <program_name type="pcre2">^ulogd$</program_name>
+        <regex type="pcre2">^error during propagate_results$</regex>
+        <description>UniFi gateway: ulogd follow-up line of an IP reputation block</description>
+    </rule>
+
+    <rule id="100338" level="0">
+        <if_sid>1002</if_sid>
+        <program_name type="pcre2">^mca-ctrl$</program_name>
+        <regex type="pcre2">^mca-monitor\.mca_control_main\(\): no input for event or failed to access event payload file$</regex>
+        <description>UniFi gateway: mca-ctrl follow-up line of an IP reputation block</description>
     </rule>
 
 </group>
