@@ -12,6 +12,15 @@ These rules need the `ubiquiti` decoder from the companion repo **[wazuh-unifi-d
 
 📖 **Docs site with install guide, full rule table and FAQ: <https://evangress.github.io/wazuh-unifi-decoder/>**
 
+## Which version do I need?
+
+| Your Wazuh | Decoders | Rules |
+|---|---|---|
+| **4.14** | [latest release](https://github.com/evangress/wazuh-unifi-decoder/releases/latest) of `wazuh-unifi-decoder` | [latest release](https://github.com/evangress/wazuh-unifi-rules/releases/latest) of `wazuh-unifi-rules` |
+| **5.0** (test version) | [v5.0.0-beta.1](https://github.com/evangress/wazuh-unifi-decoder/releases/tag/v5.0.0-beta.1), branch [`wazuh-5.0`](https://github.com/evangress/wazuh-unifi-decoder/tree/wazuh-5.0/wazuh-5.0) | included in the same release |
+
+The two versions do not work on each other's Wazuh. On 4.14, install the decoder before the rules. This repository holds the 4.14 rules only; the rules for Wazuh 5.0 are in the decoder repository, with [their own instructions](https://github.com/evangress/wazuh-unifi-decoder/blob/wazuh-5.0/wazuh-5.0/README.md).
+
 ## What it alerts on
 
 | Area | Events | Wazuh level |
